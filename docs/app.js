@@ -399,6 +399,15 @@ function couponCard(c, top) {
   }
   return h + "</table></div></div>";
 }
+// Kupon başarı yüzdesi (kaybedenler dahil); sayaç kupon.py içinde tutulur
+function basariPanel() {
+  const rows = Object.entries(KUPON.basari || {});
+  let h = `<h2>Kupon başarı yüzdesi <span class="note">(kaybedenler dahil)</span></h2>`;
+  if (!rows.length) return h + `<p class="note">Henüz sayılmış sonuç yok. Kuponlar sonuçlandıkça burada görünecek.</p>`;
+  const n = rows.reduce((s, [, v]) => s + v.toplam, 0), w = rows.reduce((s, [, v]) => s + v.tutan, 0);
+  const card = (t, p, a, b) => `<div class="card"><div class="t">${t}</div><div class="v">%${p}</div><div class="s">${b} kupondan ${a} tuttu</div></div>`;
+  return h + `<div class="cards">${card("Tüm kuponlar", f1((w / n) * 100), w, n)}${rows.map(([k, v]) => card(KIND[k] || k, f1(v.yuzde), v.tutan, v.toplam)).join("")}</div>`;
+}
 function renderKupon() {
   const el = $("#tab-kupon");
   renderSkorKupon();
@@ -452,7 +461,7 @@ function renderKupon() {
   const past = done.filter((c) => recent(wonAt(c))).sort((a, b) => wonAt(b) - wonAt(a));
   if (past.length) h += `<h2>Tutan kuponlar <span class="note">(son ${DAYS_KEEP} gün, en yeniden eskiye; güne tıklayınca açılır)</span></h2>` + couponDays(past);
   h += `<p class="note">Uyarı: Geçmiş testte (son 45 gün) model olasılıkları gerçekleşenle uyumluydu ama kuponların uzun vadede kâr ettiği görülmedi. Bahis şirketinin marjı nedeniyle kâr garantisi yoktur.</p>`;
-  el.innerHTML = h;
+  el.innerHTML = basariPanel() + h;
 }
 
 const DAYS_KEEP = 30;
