@@ -1018,6 +1018,18 @@ def load(name):
     return {}
 
 
+def basari_say(state, coupons):
+    """Yeni sonuçlanan kuponları türüne göre sayar (kaybedenler silinmeden önce)."""
+    basari = state.setdefault("basari", {})
+    for c in coupons:
+        if c["status"] not in ("kazandı", "kaybetti"):
+            continue
+        t = basari.setdefault(c["kind"], {"toplam": 0, "tutan": 0, "yuzde": 0})
+        t["toplam"] += 1
+        t["tutan"] += c["status"] == "kazandı"
+        t["yuzde"] = round(100 * t["tutan"] / t["toplam"], 1)
+
+
 def main():
     force = "--force" in sys.argv
     now = int(time.time())
@@ -1028,7 +1040,9 @@ def main():
     coupons = state.get("coupons", [])
     iddaa = load("iddaa.json")
     results = {**load("fs_matches.json"), **iddaa}
+    bekleyen = [c for c in coupons if c["status"] == "bekliyor"]
     settle(coupons, results)
+    basari_say(state, bekleyen)
     score_track(state, coupons, now)
     surprise_track(state, coupons, results, now)
     # sonuçlananlardan sadece tutan kuponlar saklanır
